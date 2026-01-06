@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+
+  is:
+    build:
+      context: ./is
+    container_name: ob-is
+    hostname: ob-is
+    ports:
+      - "9446:9446"
+      - "9765:9765"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ob-network
+    healthcheck:
+      test: ["CMD", "curl", "-k", "https://localhost:9446/carbon/admin/login.jsp"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  apim:
+    build:
+      context: ./apim
+    container_name: ob-apim
+    hostname: ob-apim
+    depends_on:
+      is:
+        condition: service_healthy
+    ports:
+      - "9443:9443"   # Management Console
+      - "9764:9764"   # HTTP transport
+      - "8243:8243"   # Gateway HTTPS
+      - "8280:8280"   # Gateway HTTP
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ob-network
+
+networks:
+  ob-network:
+    driver: bridge
